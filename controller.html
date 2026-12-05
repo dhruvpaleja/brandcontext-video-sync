@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Controller · Dual-App Video Sync</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%234338e0'/%3E%3Ctext x='16' y='22' font-size='16' text-anchor='middle' fill='white'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="/client/style.css"></head>
+<body class="app">
+<section class="night console-top">
+  <svg class="net" id="net"></svg>
+  <header class="nav">
+    <a class="brandmark" href="/"><i>✦</i> Video Sync <span>/ controller</span></a>
+    <div class="navstat"><span id="conn" class="tag warn">connecting</span><span id="clock" class="mono">syncing clock…</span></div>
+    <a class="pill dark sm" href="/" target="_blank">How it works</a>
+  </header>
+  <div class="wrap console">
+    <div class="session">
+      <div class="glass">
+        <div class="eyebrow"><b>01</b> Authoritative session · server clock</div>
+        <div class="clockface" id="expected">–:––.––</div>
+        <div class="meta"><span id="mode" class="tag">–</span><span>state <b id="version">–</b></span><span>length <b id="duration">–</b></span><span>last ack <b id="ack">–</b></span></div>
+      </div>
+      <div class="glass spread">
+        <div class="lbl"><span>Screen-to-screen spread</span><span id="spread-n">0 playing</span></div>
+        <div class="val" id="spread">–</div>
+        <div class="cap">Gap between the most-ahead and most-behind display. Shaded band = 40 ms.</div>
+        <canvas id="spread-spark"></canvas>
+      </div>
+    </div>
+    <div class="transport">
+      <select id="video" class="select" aria-label="Video"></select>
+      <button id="play" class="pill light">▶&nbsp; Play</button>
+      <button id="pause" class="pill ghost">❚❚&nbsp; Pause</button>
+      <button id="restart" class="pill ghost">↺&nbsp; Restart</button>
+      <span class="grow"></span>
+      <button id="open-display" class="pill ghost">+ Open a display</button>
+    </div>
+    <div class="scrub">
+      <span class="t" id="seek-label">0.00s</span>
+      <input id="seek" type="range" min="0" max="600000" step="100" aria-label="Seek">
+      <input id="seek-sec" class="field" type="number" min="0" step="0.1" placeholder="sec" aria-label="Seek to seconds">
+      <button id="seek-go" class="pill ghost sm">Seek</button>
+    </div>
+  </div>
+</section>
+
+<main class="wrap">
+  <div class="panel-head">
+    <div class="eyebrow"><b>02</b> Displays</div>
+    <div class="legend"><span class="ok">≤ 40 ms in sync</span><span class="warn">≤ 250 ms correcting</span><span class="bad">&gt; 250 ms off</span></div>
+  </div>
+  <div class="dgrid" id="displays"></div>
+  <p class="note">Drift = display position − expected position at the same server instant (+ means ahead). Network delay is not counted as drift.</p>
+
+  <div class="panel-head"><div class="eyebrow"><b>03</b> Event log</div></div>
+  <ul id="log" class="log"></ul>
+  <footer class="foot"><span>Dual-App Video Sync · built by Dhruv Paleja for BrandContext</span><a href="https://github.com/dhruvpaleja/brandcontext-video-sync" target="_blank">Source on GitHub ↗</a></footer>
+</main>
+<script type="module" src="/client/controller.ts"></script>
+</body></html>

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Display · Dual-App Video Sync</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%234338e0'/%3E%3Ctext x='16' y='22' font-size='16' text-anchor='middle' fill='white'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="/client/style.css"></head>
+<body class="screen">
+<header class="nav">
+  <a class="brandmark" href="/" target="_blank"><i>✦</i> <span id="client-id" style="color:inherit;font-weight:600"></span></a>
+  <div class="navstat"><span id="conn" class="tag warn">connecting</span><span id="video-title" class="mono"></span></div>
+  <button id="unmute" class="pill ghost sm">🔇 Unmute</button>
+</header>
+<main class="screen-main">
+  <div class="stage">
+    <video id="video" preload="auto" playsinline muted></video>
+    <div class="badge"><span id="pb" class="tag">–</span></div>
+    <button id="tap" hidden>Tap to allow playback<small>Browser blocked autoplay</small></button>
+  </div>
+  <section class="hud">
+    <div class="driftbox"><small>Drift vs server · median of 5</small><span id="drift" class="v">–</span><canvas id="spark"></canvas></div>
+    <div><small>Local position</small><span id="local" class="v">–</span></div>
+    <div><small>Expected</small><span id="expected" class="v">–</span></div>
+    <div><small>Playback rate</small><span id="rate" class="v">1.000x</span></div>
+    <div><small>State · clock</small><span class="s"><span id="version">–</span> · <span id="clock">syncing…</span></span></div>
+    <div><small>Corrections</small><span id="corr" class="s">–</span></div>
+    <div><small>Last correction</small><span id="last" class="s">–</span></div>
+  </section>
+  <section class="breakit">
+    <div class="eyebrow"><b>Break it</b> Debug tools · watch it heal itself</div>
+    <div class="btns">
+      <label class="switch"><input id="auto" type="checkbox" checked> Auto-correct</label>
+      <button id="stall" class="pill ghost sm">Freeze 2 s <span class="k">→ seek</span></button>
+      <button id="jump" class="pill ghost sm">Jump +0.4 s <span class="k">→ rate nudge</span></button>
+      <button id="drop" class="pill ghost sm">Drop connection 5 s</button>
+      <label class="lat">Network delay <select id="latency" class="select"><option value="0">none</option><option value="100">100 ms ± 50</option><option value="300">300 ms ± 150</option><option value="800">800 ms ± 400</option></select></label>
+    </div>
+    <p id="err" class="err"></p>
+  </section>
+</main>
+<script type="module" src="/client/display.ts"></script>
+</body></html>

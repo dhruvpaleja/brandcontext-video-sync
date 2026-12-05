@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dual-App Video Sync · Dhruv Paleja for BrandContext</title>
+<meta name="description" content="A Controller drives video on any number of Displays. One server clock keeps every screen on the same frame, and each screen fixes its own drift.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%234338e0'/%3E%3Ctext x='16' y='22' font-size='16' text-anchor='middle' fill='white'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="/client/style.css"></head>
+<body>
+<header class="nav" id="nav">
+  <a class="brandmark" href="#top"><i>✦</i> Video Sync <span>for BrandContext</span></a>
+  <nav><a href="#numbers">Numbers</a><a href="#how">How it works</a><a href="#policy">Correction</a><a href="#break">Break it</a><a href="#tradeoffs">Trade-offs</a></nav>
+  <a class="pill dark sm" href="/controller">Open the Controller</a>
+</header>
+
+<section class="night hero" id="top">
+  <svg class="net" id="net"></svg>
+  <div class="wrap">
+    <span class="live"><b>Live</b> Dual-App Video Sync · assignment · Dec 2026</span>
+    <h1>Two screens. One clock. <em>Same frame.</em></h1>
+    <p class="lede">A Controller drives video on any number of Displays. One server clock keeps every screen on the same frame, and each screen corrects its own drift. <strong>Built by Dhruv Paleja for BrandContext.</strong></p>
+    <div class="ctas">
+      <button class="pill light" id="open-all">Open Controller + 2 Displays →</button>
+      <a class="pill ghost" href="https://github.com/dhruvpaleja/brandcontext-video-sync" target="_blank">Source on GitHub</a>
+    </div>
+    <div class="trust"><span>Server-authoritative</span><span>NTP-style clock</span><span>Rate nudge, then hard seek</span><span>32 tests</span></div>
+  </div>
+</section>
+
+<section class="block soft" id="numbers">
+  <div class="wrap">
+    <div class="eyebrow"><b>01</b> Measured, not promised</div>
+    <h2>Screens stay within a frame or two. <em>Break one and it heals.</em></h2>
+    <p class="sub">Two Display windows playing Sintel, numbers read off the Controller.</p>
+    <div class="stats">
+      <div class="stat"><div class="top">Steady state <span class="tag ok">in sync</span></div><div class="big" id="m1">11<small>ms</small></div><p>p95 drift of each display against the server clock. The two screens were 2 ms apart (p95). A 24 fps frame is 42 ms.</p></div>
+      <div class="stat"><div class="top">Freeze 2 s <span class="tag brand">hard seek</span></div><div class="big" id="m2">0.7<small>s</small></div><p>The frozen screen falls 2 s behind, then is back inside 40 ms 0.7 s after the freeze ends. One seek.</p></div>
+      <div class="stat"><div class="top">Jump +0.4 s <span class="tag brand">rate nudge</span></div><div class="big" id="m3">2.8<small>s</small></div><p>Slows to about 0.95x and glides back inside 40 ms, then on down to 12 ms. No seek, no visible jump.</p></div>
+    </div>
+    <p class="note" id="mnote">Measured in Chrome on 5 Dec 2026 with two Display windows on one machine. The debug tools on every Display let you repeat it.</p>
+  </div>
+</section>
+
+<section class="block" id="how">
+  <div class="wrap">
+    <div class="eyebrow"><b>02</b> How it works</div>
+    <h2>The server owns the timeline. <em>Clients just follow it.</em></h2>
+    <p class="sub">Nothing ticks on the server. It stores where the video was and when, so any client can work out where it should be right now.</p>
+    <div class="fixes">
+      <div class="fix"><div class="n">STATE</div><h3>An anchor, not a counter</h3><p>Every command produces a new versioned state. Expected position is a pure function of it and the server time.</p>
+        <pre><span class="c">// playing</span>
+expected = positionMs + (serverNow − anchorServerMs)
+<span class="c">// paused</span>
+expected = positionMs</pre></div>
+      <div class="fix"><div class="n">CLOCK</div><h3>One clock for every screen</h3><p>Each client pings the server, keeps the lowest-latency of its last 10 samples, and converts its own time to server time.</p>
+        <pre>offset = serverNow − (t0 + rtt / 2)
+<span class="c">// burst of 5 on connect, then every 2 s</span></pre></div>
+      <div class="fix"><div class="n">START</div><h3>Press play together</h3><p>Play, restart and seek are anchored 300 ms in the future. Every display parks on the frame and starts on the same server instant, not when its packet arrives.</p>
+        <pre>anchorServerMs = now + <span class="g">300</span></pre></div>
+      <div class="fix"><div class="n">NETWORK</div><h3>Safe on a bad connection</h3><p>Stale or duplicate states are dropped by version. Reconnects get a full snapshot. Status reports carry their own server timestamp, so latency is never counted as drift.</p>
+        <pre>if (s.version &lt;= current.version) <span class="g">drop</span>()
+drift = position − expected(sampledAtServerMs)</pre></div>
+    </div>
+  </div>
+</section>
+
+<section class="block soft" id="policy">
+  
+  <div class="wrap">
+    <div class="eyebrow"><b>03</b> Correction policy</div>
+    <h2>Small drift is nudged. <em>Big drift is jumped.</em></h2>
+    <p class="sub">Each display measures its drift four times a second, takes the median of five, then picks the gentlest fix that works.</p>
+    <div class="story">
+      <div><div class="k">≤ 40 ms</div><div class="v">Leave it</div><p>About a frame. Once a nudge starts it carries on down to 12 ms, so screens don't rest at the edge of the band.</p></div>
+      <div><div class="k">40 ms – 1 s</div><div class="v">Nudge the rate</div><p><code>rate = 1 − drift / 2500</code>, capped at ±8%. Sound stays natural and there's no jump.</p></div>
+      <div><div class="k">&gt; 1 s</div><div class="v">Hard seek</div><p>Aimed ahead by the measured cost of a seek, learned as it goes. Then a 2 s cooldown.</p></div>
+      <div><div class="k">Stuck 15 s</div><div class="v">Seek anyway</div><p>If nudging hasn't converged in 15 s (a slow decoder, a throttled tab), it gives up and seeks.</p></div>
+    </div>
+    <p class="rule">The server never pushes corrections. <em>Each display fixes itself</em> against the shared clock, so one slow screen can't hold the others back.</p>
+  </div>
+</section>
+
+<section class="block soft" id="break">
+  <div class="wrap">
+    <div class="eyebrow"><b>04</b> Try to break it</div>
+    <h2>Every display ships <em>with its own saboteur.</em></h2>
+    <p class="sub">Open the Controller and two Displays, press Play, then use the buttons under any video.</p>
+    <div class="rows">
+      <div class="row"><div class="h">Freeze 2 s<small>decoder stall</small></div><p>Pauses locally without telling anyone. Falls 2 s behind, then hard-seeks back.</p></div>
+      <div class="row"><div class="h">Jump +0.4 s<small>small drift</small></div><p>Jumps ahead. Slows to 0.92x and glides back into sync with no visible jump.</p></div>
+      <div class="row"><div class="h">Drop connection 5 s<small>Wi-Fi blip</small></div><p>Keeps playing on its own clock, shows offline on the Controller, rejoins under the same name with a fresh snapshot.</p></div>
+      <div class="row"><div class="h">Network delay<small>100 / 300 / 800 ms ± 50%</small></div><p>Delays everything in and out, with jitter. Commands arrive late, but scheduled starts and server timestamps keep it in sync.</p></div>
+      <div class="row"><div class="h">Auto-correct off<small>control group</small></div><p>Turn it off, break something, and watch the drift stay broken.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="tradeoffs">
+  <div class="wrap">
+    <div class="eyebrow"><b>05</b> Trade-offs and next steps</div>
+    <h2>What I chose, <em>and what I'd do with another week.</em></h2>
+    <div class="rows">
+      <div class="row"><div class="h">One server, in memory<small>chosen</small></div><p>Simple and fast to reason about. Next: Redis for state and a pub/sub adapter so it runs on several instances and survives restarts.</p></div>
+      <div class="row"><div class="h">Socket.IO over WebSocket<small>chosen</small></div><p>Reconnects, rooms and a polling fallback out of the box. Next: rooms per session so many groups of screens can run at once.</p></div>
+      <div class="row"><div class="h">Progressive MP4<small>chosen</small></div><p>Works with any URL. Next: HLS with buffer-aware starts, so a display that hasn't buffered says so before the group presses play.</p></div>
+      <div class="row"><div class="h">No auth<small>gap</small></div><p>Anyone with the link can control playback. Next: a session code and a controller token.</p></div>
+      <div class="row"><div class="h">Hidden tabs<small>browser rule</small></div><p>Browsers throttle video and timers in background tabs. A hidden display reports itself as <code>background</code> instead of polluting the drift numbers, and snaps back onto the timeline the moment it is visible again.</p></div>
+      <div class="row"><div class="h">Muted autoplay<small>browser rule</small></div><p>Browsers block autoplay with sound. Displays start muted, with Unmute and a tap-to-play fallback.</p></div>
+    </div>
+  </div>
+</section>
+
+<div class="wrap"><footer class="foot"><span>Dual-App Video Sync · Dhruv Paleja · built with AI tools, as the brief allows</span><a href="https://github.com/dhruvpaleja/brandcontext-video-sync" target="_blank">github.com/dhruvpaleja/brandcontext-video-sync ↗</a></footer></div>
+<script type="module" src="/client/landing.ts"></script>
+</body></html>
