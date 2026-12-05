@@ -4,7 +4,7 @@ A Controller drives video playback on any number of Displays. One server clock k
 
 Built by Dhruv Paleja for the BrandContext assignment ("Dual-App Video Sync Challenge"). I used AI coding tools, as the brief allows. I made the design calls and measured everything below myself.
 
-**Live:** https://brandcontext-video-sync.onrender.com (free tier, so the first load after a quiet spell can take ~30 s)
+**Live:** https://brandcontext-video-sync-lw64.onrender.com (free tier, so the first load after a quiet spell can take ~30 s)
 
 | Page | URL |
 | --- | --- |
