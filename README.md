@@ -26,6 +26,7 @@ Built by Dhruv Paleja for the BrandContext assignment ("Dual-App Video Sync Chal
 | Freeze 2 s (decoder stall) | Fell 2 s behind. Back inside 40 ms **0.7 s** after the freeze ended, with one hard seek |
 | Jump +0.4 s | Rate dropped to ~0.95x. Back inside 40 ms in **2.8 s** and inside 12 ms in 4.6 s. No seek |
 | 300 ms ± 150 ms simulated latency on one display | Spread stayed under 27 ms (median 14 ms) |
+| Deployed on Render (Singapore), ~80 ms RTT from Mumbai | p95 drift **8 ms** per display, spread 1 ms (short sample) |
 | Drop connection 5 s | Shown offline on the Controller. Rejoined under the same name with a fresh snapshot, and kept playing the whole time |
 
 ## Architecture
